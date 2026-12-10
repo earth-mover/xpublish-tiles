@@ -9,7 +9,7 @@ import math
 import operator
 import time
 import warnings
-from collections.abc import Hashable, Mapping, Sequence
+from collections.abc import AsyncIterator, Hashable, Mapping, Sequence
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from functools import partial
@@ -321,6 +321,52 @@ def _get_semaphore(loop) -> asyncio.Semaphore:
     if loop not in _semaphores:
         _semaphores[loop] = asyncio.Semaphore(config.get("num_threads"))
     return _semaphores[loop]
+
+
+class ByteBudget:
+    """Bytes in flight that tile data loads share; a load larger than the budget takes all of it."""
+
+    def __init__(self, capacity: int) -> None:
+        self._capacity = capacity
+        self._available = capacity
+        self._condition = asyncio.Condition()
+        self._queue = asyncio.Lock()
+
+    @property
+    def available(self) -> int:
+        return self._available
+
+    @contextlib.asynccontextmanager
+    async def reserve(self, nbytes: int) -> AsyncIterator[None]:
+        nbytes = min(max(nbytes, 0), self._capacity)
+        # Admit loads in arrival order, so a stream of small loads cannot starve a large one.
+        async with self._queue, self._condition:
+            await self._condition.wait_for(lambda: self._available >= nbytes)
+            self._available -= nbytes
+        try:
+            yield
+        finally:
+            async with self._condition:
+                self._available += nbytes
+                self._condition.notify_all()
+
+
+_data_load_budgets: dict[asyncio.AbstractEventLoop, ByteBudget] = {}
+
+
+@contextlib.asynccontextmanager
+async def reserve_data_load(nbytes: int) -> AsyncIterator[None]:
+    """Hold a data load slot, and ``nbytes`` of the byte budget when one is set."""
+    budget_bytes = config.get("data_load_budget_bytes")
+    async with get_data_load_semaphore():
+        if budget_bytes is None:
+            yield
+            return
+        loop = asyncio.get_running_loop()
+        if loop not in _data_load_budgets:
+            _data_load_budgets[loop] = ByteBudget(budget_bytes)
+        async with _data_load_budgets[loop].reserve(nbytes):
+            yield
 
 
 def get_data_load_semaphore() -> asyncio.Semaphore:

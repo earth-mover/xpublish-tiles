@@ -21,10 +21,12 @@ from xpublish_tiles import tiles_lib
 from xpublish_tiles.config import config
 from xpublish_tiles.grids import guess_grid_system
 from xpublish_tiles.lib import (
+    ByteBudget,
     InvalidCoordinateValues,
     TileTooBigError,
     _chunk_aligned_count,
     _chunk_sizes,
+    _data_load_budgets,
     adversarial_slicers,
     anynotfinite,
     apply_default_pad,
@@ -33,6 +35,7 @@ from xpublish_tiles.lib import (
     coarsen_mean_pad,
     decompressed_size_bytes,
     normalize_slicers,
+    reserve_data_load,
     timedelta_to_iso8601,
     transform_chunk,
     transform_coordinates,
@@ -828,3 +831,48 @@ def test_fix_coordinate_discontinuities_allows_finite(webmerc_transformer, axis)
     )
     assert np.isfinite(result).all()
     assert result.shape == coords.shape
+
+
+async def test_byte_budget_runs_loads_together_until_the_budget_is_spent():
+    budget = ByteBudget(100)
+    async with budget.reserve(40), budget.reserve(60):
+        assert budget.available == 0
+        waiting = asyncio.create_task(_hold(budget, 1))
+        await asyncio.sleep(0)
+        assert not waiting.done()
+    await waiting
+    assert budget.available == 100
+
+
+async def test_byte_budget_admits_a_load_larger_than_the_budget_alone():
+    budget = ByteBudget(100)
+    async with budget.reserve(10_000):
+        assert budget.available == 0
+    assert budget.available == 100
+
+
+async def test_byte_budget_does_not_let_small_loads_overtake_a_waiting_large_one():
+    budget = ByteBudget(100)
+    order: list[str] = []
+    async with budget.reserve(50):
+        large = asyncio.create_task(_hold(budget, 100, order, "large"))
+        await asyncio.sleep(0)
+        small = asyncio.create_task(_hold(budget, 10, order, "small"))
+        await asyncio.sleep(0)
+        assert order == []
+    await asyncio.gather(large, small)
+    assert order == ["large", "small"]
+
+
+async def test_reserve_data_load_skips_the_byte_budget_by_default():
+    with config.set(data_load_budget_bytes=None):
+        async with reserve_data_load(10**12):
+            assert asyncio.get_running_loop() not in _data_load_budgets
+
+
+async def _hold(
+    budget: ByteBudget, nbytes: int, order: list[str] | None = None, name: str = ""
+) -> None:
+    async with budget.reserve(nbytes):
+        if order is not None:
+            order.append(name)

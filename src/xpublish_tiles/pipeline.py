@@ -59,12 +59,12 @@ from xpublish_tiles.lib import (
     cf_get,
     coarsen_mean_pad,
     decompressed_size_bytes,
-    get_data_load_semaphore,
     max_polygon_cells,
     max_render_shape,
     normalize_slicers,
     pad_slicers,
     polygons_from_rings,
+    reserve_data_load,
     round_bbox,
     sum_tuples,
     timedelta_to_iso8601,
@@ -475,7 +475,7 @@ async def load_plans(plans: list[SubsetPlan]) -> list[xr.DataArray]:
         subsets.extend(plan.subsets)
         offsets.append(len(subsets))
 
-    async with get_data_load_semaphore():
+    async with reserve_data_load(total_bytes):
         if config.get("async_load"):
             with log_duration("async_load data subsets", key="load"):
                 timeout = config.get("async_load_timeout_per_tile")
