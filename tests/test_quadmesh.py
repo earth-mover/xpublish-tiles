@@ -32,7 +32,7 @@ def _case(
     seed: int,
 ) -> tuple[xr.DataArray, tuple[float, float], tuple[float, float], int, int]:
     rng = np.random.default_rng(seed)
-    dtype = rng.choice([np.float32, np.float64])
+    dtype = (np.float32, np.float64)[int(rng.integers(2))]
     ny, nx = (int(v) for v in rng.integers(2, 300, size=2))
     x = _grid(
         rng,
@@ -52,7 +52,9 @@ def _case(
         descending=bool(rng.random() < 0.4),
         dtype=dtype,
     )
-    values = rng.normal(size=(ny, nx)).astype(rng.choice([np.float32, np.float64]))
+    values = rng.normal(size=(ny, nx)).astype(
+        (np.float32, np.float64)[int(rng.integers(2))]
+    )
     values[rng.random(values.shape) < 0.1] = np.nan
     width, height = (int(v) for v in rng.choice([64, 256, 512], size=2))
     x0 = float(rng.uniform(-200, 150))
