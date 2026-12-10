@@ -300,18 +300,8 @@ class DatashaderRenderer(Renderer):
 
             cmap = apply_range_colors(cmap, abovemaxcolor, belowmincolor)
 
-            values = np.asarray(mesh.data)
-            if values.ndim == 2 and values.dtype.kind == "f":
-                rgba = shade_linear(values, cmap, colorscalerange)
-                return Image.fromarray(np.flipud(rgba), mode="RGBA")
-            with np.errstate(invalid="ignore"):
-                shaded = tf.shade(
-                    mesh,
-                    cmap=cmap,
-                    how="linear",
-                    span=colorscalerange,
-                )
-            return shaded.to_pil()
+            rgba = shade_linear(np.asarray(mesh.data), cmap, colorscalerange)
+            return Image.fromarray(np.flipud(rgba), mode="RGBA")
 
         elif isinstance(datatype, DiscreteData):
             color_key = discrete_color_key(datatype, variant=variant, colormap=colormap)

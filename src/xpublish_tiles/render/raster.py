@@ -1,9 +1,6 @@
 import io
 from numbers import Number
-from typing import cast
 
-import datashader as dsh
-import datashader.reductions
 import matplotlib.colors as mcolors
 import numbagg
 import numpy as np
@@ -150,7 +147,7 @@ def nearest_on_uniform_grid_quadmesh(
     da: xr.DataArray, Xdim: str, Ydim: str
 ) -> xr.DataArray:
     """
-    This is a trick; for upsampling, datashader will do nearest neighbor resampling.
+    This is a trick; for upsampling, the first cell under each pixel is its nearest cell.
     """
     X, Y = da[Xdim], da[Ydim]
     dx = abs(X.diff(Xdim).median().data)
@@ -161,13 +158,33 @@ def nearest_on_uniform_grid_quadmesh(
         round(abs((xmax - xmin) / dx)) + 1,
         round(abs((ymax - ymin) / dy)) + 1,
     )
-    cvs = dsh.Canvas(
-        *newshape,
-        x_range=(xmin - dx / 2, xmax + dx / 2),
-        y_range=(ymin - dy / 2, ymax + dy / 2),
+    width, height = newshape
+    x_range = (xmin - dx / 2, xmax + dx / 2)
+    y_range = (ymin - dy / 2, ymax + dy / 2)
+    X2, Y2 = xr.broadcast(X, Y)
+    values = triangular.quadmesh_first(
+        np.asarray(da.transpose(*X2.dims).data),
+        np.asarray(X2.data),
+        np.asarray(Y2.transpose(*X2.dims).data),
+        x_range,
+        y_range,
+        width,
+        height,
     )
-    res = cvs.quadmesh(da, x=Xdim, y=Ydim, agg=dsh.reductions.first(cast(str, da.name)))
-    return res
+    return xr.DataArray(
+        values,
+        dims=(Ydim, Xdim),
+        coords={
+            Ydim: _canvas_axis(y_range, height),
+            Xdim: _canvas_axis(x_range, width),
+        },
+    )
+
+
+def _canvas_axis(span: tuple[float, float], n: int) -> np.ndarray:
+    """Pixel centers of a canvas axis, as datashader's ``LinearAxis.compute_index``."""
+    scale = n / (span[1] - span[0])
+    return (np.arange(n) + 0.5 + span[0] * scale) / scale
 
 
 def _nearest_index_map(coord: np.ndarray, lo: float, hi: float, n: int) -> np.ndarray:
@@ -347,44 +364,37 @@ class DatashaderRasterRenderer(DatashaderRenderer):
                     logger,
                     key="render",
                 ):
-                    # Lock is only used when tbb is not available (e.g., on macOS)
-                    # AND if we use the rectilinear or raster code path.
-                    # errstate: off-disk NaN coords (geostationary) cast to garbage
-                    # ints inside datashader's quad scaling; those quads no-op via
-                    # the NaN data mask above, so the warning is expected noise.
-                    # A leading RGB band dim rides along: datashader aggregates
-                    # each band as an independent 2D quadmesh.
-                    dims: tuple[str, ...] = (grid.Ydim, grid.Xdim)
+                    band: tuple[str, ...] = ()
                     if isinstance(context.datatype, RGBData):
-                        band_dim = context.datatype.band_dim
-                        dims = (band_dim, *dims)
-                        # datashader rejects string coords; the labels aren't needed.
-                        data = data.drop_vars(band_dim, errors="ignore")
-                    X, Y = np.asarray(data[grid.X].data), np.asarray(data[grid.Y].data)
-                    if (
-                        len(dims) == 2
-                        and data.ndim == 2
-                        and not isinstance(grid, Geostationary)
-                        and X.ndim == 1
-                        and Y.ndim == 1
-                        and X.size >= 2
-                        and Y.size >= 2
-                        and np.isfinite(X).all()
-                        and np.isfinite(Y).all()
-                    ):
-                        values = triangular.quadmesh_mean(
-                            np.asarray(data.transpose(*dims).data),
-                            X,
-                            Y,
+                        band = (context.datatype.band_dim,)
+                    xcoord, ycoord = data[grid.X], data[grid.Y]
+                    # 2-D cells sum in the coordinates' own order, as datashader sums them.
+                    spatial = xcoord.dims if xcoord.ndim == 2 else (grid.Ydim, grid.Xdim)
+                    if ycoord.ndim == 2:
+                        ycoord = ycoord.transpose(*spatial)
+                    values = np.asarray(data.transpose(*band, *spatial).data)
+                    bands = [
+                        triangular.quadmesh_mean(
+                            plane,
+                            np.asarray(xcoord.data),
+                            np.asarray(ycoord.data),
                             cvs.x_range,
                             cvs.y_range,
                             cvs.plot_width,
                             cvs.plot_height,
                         )
-                        mesh = xr.DataArray(values, dims=dims)
-                    else:
-                        with NUMBA_THREADING_LOCK, np.errstate(invalid="ignore"):
-                            mesh = cvs.quadmesh(data.transpose(*dims), x=grid.X, y=grid.Y)
+                        for plane in values.reshape(-1, *values.shape[-2:])
+                    ]
+                    mesh = xr.DataArray(
+                        np.stack(bands).reshape(
+                            *values.shape[:-2], cvs.plot_height, cvs.plot_width
+                        ),
+                        dims=(*band, grid.Ydim, grid.Xdim),
+                        coords={
+                            grid.Ydim: _canvas_axis(cvs.y_range, cvs.plot_height),
+                            grid.Xdim: _canvas_axis(cvs.x_range, cvs.plot_width),
+                        },
+                    )
         elif isinstance(context.grid, Triangular):
             if isinstance(context.datatype, RGBData):
                 raise MissingParameterError(
