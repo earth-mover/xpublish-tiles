@@ -23,6 +23,7 @@ from xpublish_tiles.lib import (
     create_listed_colormap_from_dict,
 )
 from xpublish_tiles.logger import get_context_logger
+from xpublish_tiles.render.shade import shade_linear
 from xpublish_tiles.types import (
     DEFAULT_MARKERSIZE,
     ContinuousData,
@@ -299,14 +300,8 @@ class DatashaderRenderer(Renderer):
 
             cmap = apply_range_colors(cmap, abovemaxcolor, belowmincolor)
 
-            with np.errstate(invalid="ignore"):
-                shaded = tf.shade(
-                    mesh,
-                    cmap=cmap,
-                    how="linear",
-                    span=colorscalerange,
-                )
-            return shaded.to_pil()
+            rgba = shade_linear(np.asarray(mesh.data), cmap, colorscalerange)
+            return Image.fromarray(np.flipud(rgba), mode="RGBA")
 
         elif isinstance(datatype, DiscreteData):
             color_key = discrete_color_key(datatype, variant=variant, colormap=colormap)
