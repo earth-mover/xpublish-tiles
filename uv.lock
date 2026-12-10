@@ -4962,17 +4962,17 @@ wheels = [
 
 [[package]]
 name = "triangular"
-version = "0.2.0"
+version = "0.4.0"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/9b/d9/02c76b645f21aa1c2aebe163067a879fe8d58439801f1a898b8b13de0190/triangular-0.2.0.tar.gz", hash = "sha256:1c80c814b04b13fd89c0d25eefa3852f902e0b2cf26731e30b06c21a9de3edd0", size = 7724350, upload-time = "2026-06-12T20:00:47.129Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/32/27/ac29d16bfb47988b1c171adb622fb8c7483a4b68999cd8704d55b5a6f337/triangular-0.4.0.tar.gz", hash = "sha256:06ef4582e543a862887f2062e89900dd0b49203f3dfa40ab24c5763899031a86", size = 14203662, upload-time = "2026-12-10T21:42:38.616Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/c3/05/68db813198cd2279b26b1ef289aeee45665f5c93d8bc4adc46a5a3f049af/triangular-0.2.0-cp312-abi3-macosx_10_12_x86_64.macosx_11_0_arm64.macosx_10_12_universal2.whl", hash = "sha256:9235d8e7b82467064d7b7ced5eb83cb16348cb7bc44b8f976d5544169355f753", size = 631058, upload-time = "2026-06-12T20:00:40.659Z" },
-    { url = "https://files.pythonhosted.org/packages/11/09/ccc093ad175961c836484e36df331389990ec7ac713ee79c55f276332c04/triangular-0.2.0-cp312-abi3-manylinux_2_17_aarch64.manylinux2014_aarch64.whl", hash = "sha256:9eeead455ae988191a0e127a8f11a17ef586432cbf97cee09a211b91076861b0", size = 348504, upload-time = "2026-06-12T20:00:42.297Z" },
-    { url = "https://files.pythonhosted.org/packages/b0/bd/daa28b7c62098e97615af6d8ca88a43ba64fac8d171d77e1e8c5b5e01dcc/triangular-0.2.0-cp312-abi3-manylinux_2_17_x86_64.manylinux2014_x86_64.whl", hash = "sha256:3d7a7773611de08fc501f7a6e32a95ad018c14aaa683f63e0db48fd877c20da7", size = 356243, upload-time = "2026-06-12T20:00:43.678Z" },
-    { url = "https://files.pythonhosted.org/packages/11/92/c7f7ef0257b8d71b94bf2f4307cb2cc3a53ea02537091add681f462c4d39/triangular-0.2.0-cp312-abi3-win_amd64.whl", hash = "sha256:b38b35a072c795de1e2ebfce89a4d1201268fa0c900018489f5d3e065cd99ec0", size = 226790, upload-time = "2026-06-12T20:00:45.278Z" },
+    { url = "https://files.pythonhosted.org/packages/7c/da/68cba910e33aa91b5f7334c71c98091230c69a26a0e208ed7d0d3584651e/triangular-0.4.0-cp312-abi3-macosx_10_12_universal2.macosx_10_12_x86_64.macosx_11_0_arm64.whl", hash = "sha256:c0f4c0a0bab6f8625527ab3d5e09de43dea2631b0d5b406ea80d0a6e5419e8da", size = 762186, upload-time = "2026-12-10T21:42:32.944Z" },
+    { url = "https://files.pythonhosted.org/packages/40/14/03a30cb9d27c82cf48a195e78575d556e1d29c34d5b657c53c759182571b/triangular-0.4.0-cp312-abi3-manylinux2014_aarch64.manylinux_2_17_aarch64.whl", hash = "sha256:5fdc60b6921cc0c1d506cd6a0401c2cee0d51fd99f27b805de4bba280222bd15", size = 408928, upload-time = "2026-12-10T21:42:34.61Z" },
+    { url = "https://files.pythonhosted.org/packages/54/7a/26aec38eb54d675ec698a22ad364a6c0cecb8802320272c8c54142d0fc5f/triangular-0.4.0-cp312-abi3-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:9c4c48ce6658474348630838e0c6b65db0b45a1cf254e5cfaf0cd9149b3fbb32", size = 421155, upload-time = "2026-12-10T21:42:35.998Z" },
+    { url = "https://files.pythonhosted.org/packages/96/c5/36e5d5ce1a7fd6d8446cda7140e57f6805a30d91f2c7a7dbaed7d866f195/triangular-0.4.0-cp312-abi3-win_amd64.whl", hash = "sha256:e474cf2b74e226202ea283b94c15106212979405e01c55048caaaf709c6724b0", size = 310103, upload-time = "2026-12-10T21:42:37.214Z" },
 ]
 
 [[package]]
@@ -5343,7 +5343,7 @@ requires-dist = [
     { name = "tbb", marker = "platform_machine == 'x86_64' and sys_platform == 'linux'", specifier = ">=2022.2.0" },
     { name = "titiler", marker = "extra == 'testing'", specifier = ">=0.24.0" },
     { name = "toolz", specifier = ">=1.0.0" },
-    { name = "triangular", specifier = ">=0.2.0" },
+    { name = "triangular", specifier = ">=0.4.0" },
     { name = "xarray", specifier = ">=2025.12.0" },
     { name = "xpublish", specifier = ">=0.5.0" },
     { name = "xvec", marker = "extra == 'complete'", specifier = ">=0.5.2" },

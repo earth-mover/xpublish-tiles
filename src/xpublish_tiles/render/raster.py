@@ -8,6 +8,7 @@ import matplotlib.colors as mcolors
 import numbagg
 import numpy as np
 import pandas as pd
+import triangular
 from PIL import Image
 from scipy.interpolate import NearestNDInterpolator
 
@@ -359,8 +360,31 @@ class DatashaderRasterRenderer(DatashaderRenderer):
                         dims = (band_dim, *dims)
                         # datashader rejects string coords; the labels aren't needed.
                         data = data.drop_vars(band_dim, errors="ignore")
-                    with NUMBA_THREADING_LOCK, np.errstate(invalid="ignore"):
-                        mesh = cvs.quadmesh(data.transpose(*dims), x=grid.X, y=grid.Y)
+                    X, Y = np.asarray(data[grid.X].data), np.asarray(data[grid.Y].data)
+                    if (
+                        len(dims) == 2
+                        and data.ndim == 2
+                        and not isinstance(grid, Geostationary)
+                        and X.ndim == 1
+                        and Y.ndim == 1
+                        and X.size >= 2
+                        and Y.size >= 2
+                        and np.isfinite(X).all()
+                        and np.isfinite(Y).all()
+                    ):
+                        values = triangular.quadmesh_mean(
+                            np.asarray(data.transpose(*dims).data),
+                            X,
+                            Y,
+                            cvs.x_range,
+                            cvs.y_range,
+                            cvs.plot_width,
+                            cvs.plot_height,
+                        )
+                        mesh = xr.DataArray(values, dims=dims)
+                    else:
+                        with NUMBA_THREADING_LOCK, np.errstate(invalid="ignore"):
+                            mesh = cvs.quadmesh(data.transpose(*dims), x=grid.X, y=grid.Y)
         elif isinstance(context.grid, Triangular):
             if isinstance(context.datatype, RGBData):
                 raise MissingParameterError(
