@@ -870,6 +870,14 @@ async def test_reserve_data_load_skips_the_byte_budget_by_default():
             assert asyncio.get_running_loop() not in _data_load_budgets
 
 
+async def test_reserve_data_load_holds_bytes_from_the_loop_budget():
+    with config.set(data_load_budget_bytes=100):
+        async with reserve_data_load(30):
+            budget = _data_load_budgets[asyncio.get_running_loop()]
+            assert budget.available == 70
+        assert budget.available == 100
+
+
 async def _hold(
     budget: ByteBudget, nbytes: int, order: list[str] | None = None, name: str = ""
 ) -> None:
