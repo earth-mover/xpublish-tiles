@@ -28,8 +28,8 @@ def compare_image_buffers(buffer1: io.BytesIO, buffer2: io.BytesIO) -> bool:
     buffer2.seek(0)
 
     # Convert both images to numpy arrays
-    img1 = Image.open(buffer1)
-    img2 = Image.open(buffer2)
+    img1 = Image.open(buffer1).convert("RGBA")
+    img2 = Image.open(buffer2).convert("RGBA")
     array1 = np.array(img1)
     array2 = np.array(img2)
     return np.array_equal(array1, array2)
@@ -50,8 +50,8 @@ def compare_images_perceptual(buffer1: io.BytesIO, buffer2: io.BytesIO) -> float
     buffer2.seek(0)
 
     # Convert to numpy arrays
-    img1 = Image.open(buffer1)
-    img2 = Image.open(buffer2)
+    img1 = Image.open(buffer1).convert("RGBA")
+    img2 = Image.open(buffer2).convert("RGBA")
     array1 = np.array(img1)
     array2 = np.array(img2)
 
@@ -116,8 +116,8 @@ def compare_image_buffers_with_debug(
         # Convert buffers to numpy arrays
         buffer1.seek(0)
         buffer2.seek(0)
-        array1 = np.array(Image.open(buffer1))
-        array2 = np.array(Image.open(buffer2))
+        array1 = np.array(Image.open(buffer1).convert("RGBA"))
+        array2 = np.array(Image.open(buffer2).convert("RGBA"))
 
         # Create debug visualization with SSIM info if available
         create_debug_visualization(
@@ -446,8 +446,8 @@ def _create_png_snapshot_fixture():
                 expected_buffer = io.BytesIO(snapshot_data)
                 arrays_equal = compare_image_buffers(expected_buffer, actual_buffer)
 
-                actual_array = np.array(Image.open(actual_buffer))
-                expected_array = np.array(Image.open(expected_buffer))
+                actual_array = np.array(Image.open(actual_buffer).convert("RGBA"))
+                expected_array = np.array(Image.open(expected_buffer).convert("RGBA"))
 
                 if IS_SNAPSHOT_UPDATE:
                     return arrays_equal
@@ -648,7 +648,7 @@ def visualize_tile(result: io.BytesIO, tile: Tile) -> None:
         tile: Tile object with z, x, y coordinates
     """
     result.seek(0)
-    pil_img = Image.open(result)
+    pil_img = Image.open(result).convert("RGBA")
     img_array = np.array(pil_img)
 
     _, axes = plt.subplots(1, 2, figsize=(10, 5))

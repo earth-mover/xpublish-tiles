@@ -1286,7 +1286,7 @@ async def test_healpix_cube_tile(tile, png_snapshot, pytestconfig):
 
 
 def _pixels(buf):
-    return np.asarray(Image.open(io.BytesIO(buf.getvalue())))
+    return np.asarray(Image.open(io.BytesIO(buf.getvalue())).convert("RGBA"))
 
 
 @pytest.mark.asyncio
@@ -1593,8 +1593,8 @@ async def test_rgb_uint8_positional_bands():
     query_params = create_query_params(tile, WEBMERC_TMS, variant="rgb")
     float_result = await pipeline(RGB.create(), query_params)
     uint8_result = await pipeline(RGB_UINT8.create(), query_params)
-    a = np.asarray(Image.open(float_result)).astype(int)
-    b = np.asarray(Image.open(uint8_result)).astype(int)
+    a = np.asarray(Image.open(float_result).convert("RGBA")).astype(int)
+    b = np.asarray(Image.open(uint8_result).convert("RGBA")).astype(int)
     assert np.abs(a - b).max() <= 1
 
 
@@ -1605,8 +1605,8 @@ async def test_rgb_colorscalerange_stretch():
     tile = Tile(x=0, y=0, z=0)
     base = create_query_params(tile, WEBMERC_TMS, variant="rgb")
     stretched = replace(base, colorscalerange=(-1.0, 0.0))
-    a = np.asarray(Image.open(await pipeline(ds, base)))
-    b = np.asarray(Image.open(await pipeline(ds, stretched)))
+    a = np.asarray(Image.open(await pipeline(ds, base)).convert("RGBA"))
+    b = np.asarray(Image.open(await pipeline(ds, stretched)).convert("RGBA"))
     assert (b[..., :3] == 255).all()
     np.testing.assert_array_equal(a[..., 3], b[..., 3])
 

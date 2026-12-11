@@ -415,7 +415,7 @@ def test_get_map_exception_formats(xpublish_client):
         "/datasets/air/wms", params={**params, "exceptions": "BLANK"}
     )
     assert response.status_code == 200
-    blank = Image.open(io.BytesIO(response.content))
+    blank = Image.open(io.BytesIO(response.content)).convert("RGBA")
     assert blank.size == (64, 64)
     assert blank.getchannel("A").getextrema() == (0, 0)
 
@@ -622,9 +622,9 @@ def test_get_map_opaque_bgcolor(xpublish_client):
         },
     )
     assert response.status_code == 200
-    image = Image.open(io.BytesIO(response.content))
-    assert image.mode == "RGB"
-    assert image.getpixel((64, 2)) == (0, 0, 255)
+    image = Image.open(io.BytesIO(response.content)).convert("RGBA")
+    assert image.getchannel("A").getextrema() == (255, 255)
+    assert image.getpixel((64, 2)) == (0, 0, 255, 255)
 
 
 def test_get_map_native_crs_eu3035():
@@ -738,7 +738,7 @@ def test_wms_getmap_rgb_variant():
     )
     assert response.status_code == 200, response.text
     assert response.headers["content-type"] == "image/png"
-    arr = np.asarray(Image.open(io.BytesIO(response.content)))
+    arr = np.asarray(Image.open(io.BytesIO(response.content)).convert("RGBA"))
     assert arr[128, 250, 0] > arr[128, 5, 0]
 
     legend = client.get(
