@@ -140,6 +140,10 @@ class TilesPlugin(Plugin):
     @hookimpl
     def dataset_router(self, deps: Dependencies):
         """Dataset-specific tiles endpoints"""
+        from xpublish_tiles.render import RenderRegistry
+
+        # Loading the renderers imports scipy. Do it here, not in the first request.
+        RenderRegistry.all()
         router = APIRouter(
             prefix=self.dataset_router_prefix, tags=self.dataset_router_tags
         )

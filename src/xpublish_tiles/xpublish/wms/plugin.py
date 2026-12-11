@@ -155,6 +155,8 @@ class WMSPlugin(Plugin):
     @hookimpl
     def dataset_router(self, deps: Dependencies):
         """Add wms routes to the dataset router"""
+        # Loading the renderers imports scipy. Do it here, not in the first request.
+        RenderRegistry.all()
         router = APIRouter(
             prefix=self.dataset_router_prefix,
             tags=self.dataset_router_tags,
