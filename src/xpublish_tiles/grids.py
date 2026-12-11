@@ -2114,7 +2114,7 @@ class Rectilinear(RectilinearMixin, GridSystem):
         Y = ds[Yname]
 
         x_data = X.data
-        if crs.is_geographic:
+        if crs.is_geographic and _has_longitude_seam(x_data, width=360):
             # Fix longitude discontinuities without centering
             # This ensures datasets with the meridian discontinuitiy in the "middle"
             # of the dataset maintain a continuous coordinate system
