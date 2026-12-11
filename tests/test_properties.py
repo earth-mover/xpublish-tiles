@@ -518,10 +518,11 @@ async def test_rectilinear_triangular_equivalency(data, rect, pytestconfig):
 
 
 @pytest.mark.asyncio
-@given(data=st.data(), level=st.integers(min_value=1, max_value=7))
+@given(data=st.data(), level=st.integers(min_value=1, max_value=6))
 @settings(max_examples=10, deadline=None)
 async def test_healpix_cube_1d_equivalency(data, level):
-    # the cube's last time step holds the 1-D values; level <= 7 stays under the coarsening budget
+    # the cube's last time step holds the 1-D values; level <= 6 stays under the coarsening budget
+    # (level 7 coarsens on a half-globe CRS84 tile; the 1-D grid never coarsens)
     flat = _create_global_healpix(level=level, dtype=np.float64)
     flat.attrs["_xpublish_id"] = f"healpix_1d_l{level}_proptest"
     n = 2**level
