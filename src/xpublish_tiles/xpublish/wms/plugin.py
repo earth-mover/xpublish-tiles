@@ -42,7 +42,7 @@ from xpublish_tiles.logger import get_context_logger, with_accumulated_logs
 from xpublish_tiles.multiscale import get_dataset, get_resolution_level
 from xpublish_tiles.pipeline import OPEN_RANGE, _infer_datatype, pipeline
 from xpublish_tiles.projections import transformer_from_crs
-from xpublish_tiles.render import RenderRegistry
+from xpublish_tiles.render import RenderRegistry, save_image
 from xpublish_tiles.types import ImageFormat, OutputBBox, OutputCRS, QueryParams
 from xpublish_tiles.xpublish.tiles.metadata import resolve_style
 from xpublish_tiles.xpublish.wms.types import (
@@ -155,6 +155,8 @@ class WMSPlugin(Plugin):
     @hookimpl
     def dataset_router(self, deps: Dependencies):
         """Add wms routes to the dataset router"""
+        # Loading the renderers imports scipy. Do it here, not in the first request.
+        RenderRegistry.all()
         router = APIRouter(
             prefix=self.dataset_router_prefix,
             tags=self.dataset_router_tags,
@@ -396,7 +398,7 @@ def finalize_image(buffer: io.BytesIO, query: WMSGetMapQuery) -> io.BytesIO:
     background = Image.new("RGBA", image.size, query.bgcolor)
     flattened = Image.alpha_composite(background, image).convert("RGB")
     out = io.BytesIO()
-    flattened.save(out, format=str(query.format))
+    save_image(flattened, out, query.format)
     return out
 
 
@@ -470,7 +472,11 @@ async def handle_get_map(
                 )
             case "BLANK":
                 buffer = io.BytesIO()
-                Image.new("RGBA", (query.width, query.height)).save(buffer, format="png")
+                save_image(
+                    Image.new("RGBA", (query.width, query.height)),
+                    buffer,
+                    ImageFormat.PNG,
+                )
             case _:
                 return wms_exception(detail, status_code=status_code, code=code)
 

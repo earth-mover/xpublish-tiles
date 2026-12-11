@@ -10,6 +10,7 @@ import matplotlib as mpl
 import matplotlib.colorbar
 import matplotlib.colors as mcolors
 import numpy as np
+import triangular
 from matplotlib.backends.backend_agg import FigureCanvasAgg
 from matplotlib.figure import Figure
 from PIL import Image, ImageDraw
@@ -42,6 +43,15 @@ if TYPE_CHECKING:
     from xpublish_tiles.types import RenderContext
 
 
+def save_image(im: Image.Image, buffer: io.BytesIO, format: ImageFormat) -> None:
+    """Encode ``im`` into ``buffer``; PNG goes through ``triangular.encode_png_rgba``."""
+    if format == ImageFormat.PNG:
+        rgba = im if im.mode == "RGBA" else im.convert("RGBA")
+        buffer.write(triangular.encode_png_rgba(np.asarray(rgba)))
+    else:
+        im.save(buffer, format=str(format))
+
+
 def render_error_image(
     message: str, *, width: int, height: int, format: ImageFormat
 ) -> io.BytesIO:
@@ -50,7 +60,7 @@ def render_error_image(
     img = Image.new("RGBA", (width, height), (255, 0, 0, 255))
     draw = ImageDraw.Draw(img)
     draw.text((10, 10), message, fill=(255, 255, 255, 255))
-    img.save(buffer, format=format)
+    save_image(img, buffer, format)
     buffer.seek(0)
     return buffer
 
@@ -253,7 +263,7 @@ class DatashaderRenderer(Renderer):
         if isinstance(context, NullRenderContext):
             logger.debug("No data")
             im = Image.new("RGBA", (width, height), (0, 0, 0, 0))
-            im.save(buffer, format=str(format))
+            save_image(im, buffer, format)
             return None
 
         assert isinstance(context, PopulatedRenderContext)
@@ -488,15 +498,14 @@ class DatashaderRenderer(Renderer):
                 cb.ax.yaxis.label.set_color(resolved_text_color)
 
         canvas = FigureCanvasAgg(fig)
-        pil_format = "PNG" if format == ImageFormat.PNG else "JPEG"
         with io.BytesIO() as raw:
             canvas.print_png(raw)
             raw.seek(0)
             img = Image.open(raw)
             img.load()
-        if pil_format == "JPEG" and img.mode != "RGB":
+        if format != ImageFormat.PNG and img.mode != "RGB":
             img = img.convert("RGB")
-        img.save(buffer, format=pil_format)
+        save_image(img, buffer, format)
 
     def legend_data(
         self,

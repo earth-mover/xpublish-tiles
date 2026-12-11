@@ -1595,7 +1595,7 @@ def test_rgb_tile_endpoint(rgb_client):
         "?variables=foo&style=raster/rgb&width=256&height=256"
     )
     assert r.status_code == 200, r.text
-    arr = np.asarray(Image.open(io.BytesIO(r.content)))
+    arr = np.asarray(Image.open(io.BytesIO(r.content)).convert("RGBA"))
     assert arr.shape == (256, 256, 4)
     assert (arr[..., 3] == 255).all()
     # red ramps west -> east

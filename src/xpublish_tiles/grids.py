@@ -611,7 +611,8 @@ def _has_longitude_seam(data: np.ndarray, *, width: float) -> bool:
     for axis in range(data.ndim):
         if data.shape[axis] < 2:
             continue
-        if numbagg.nanmax(np.abs(np.diff(data, axis=axis))) > threshold:
+        # numbagg compiles on its first call, which costs about 1 s. A NaN compares False here too.
+        if np.any(np.abs(np.diff(data, axis=axis)) > threshold):
             return True
     return False
 
@@ -2114,7 +2115,7 @@ class Rectilinear(RectilinearMixin, GridSystem):
         Y = ds[Yname]
 
         x_data = X.data
-        if crs.is_geographic:
+        if crs.is_geographic and _has_longitude_seam(x_data, width=360):
             # Fix longitude discontinuities without centering
             # This ensures datasets with the meridian discontinuitiy in the "middle"
             # of the dataset maintain a continuous coordinate system

@@ -518,10 +518,11 @@ async def test_rectilinear_triangular_equivalency(data, rect, pytestconfig):
 
 
 @pytest.mark.asyncio
-@given(data=st.data(), level=st.integers(min_value=1, max_value=7))
+@given(data=st.data(), level=st.integers(min_value=1, max_value=6))
 @settings(max_examples=10, deadline=None)
 async def test_healpix_cube_1d_equivalency(data, level):
-    # the cube's last time step holds the 1-D values; level <= 7 stays under the coarsening budget
+    # the cube's last time step holds the 1-D values; level <= 6 stays under the coarsening budget
+    # (level 7 coarsens on a half-globe CRS84 tile; the 1-D grid never coarsens)
     flat = _create_global_healpix(level=level, dtype=np.float64)
     flat.attrs["_xpublish_id"] = f"healpix_1d_l{level}_proptest"
     n = 2**level
@@ -540,8 +541,8 @@ async def test_healpix_cube_1d_equivalency(data, level):
     for _ in range(10):
         tile, tms = data.draw(tile_and_tms())
         query = create_query_params(tile, tms, style="polygons")
-        expected = np.asarray(Image.open(await pipeline(flat, query)))
-        actual = np.asarray(Image.open(await pipeline(cube, query)))
+        expected = np.asarray(Image.open(await pipeline(flat, query)).convert("RGBA"))
+        actual = np.asarray(Image.open(await pipeline(cube, query)).convert("RGBA"))
         npt.assert_array_equal(actual, expected, err_msg=f"{tms.id} {tile}")
 
 
@@ -647,7 +648,7 @@ async def test_zoom_in_doesnt_change_rendering(tile_tms, ds, data, pytestconfig)
 
     # Convert parent PNG to numpy array
     parent_result.seek(0)
-    parent_img = Image.open(parent_result)
+    parent_img = Image.open(parent_result).convert("RGBA")
     parent_array = np.array(parent_img)
 
     # Pick a child zoom level (absolute)
@@ -913,8 +914,8 @@ async def test_features_rectilinear_equivalency(data, rect):
     for _ in range(5):
         tile, tms = data.draw(tile_and_tms())
         query = create_query_params(tile, tms, style="polygons")
-        expected = np.asarray(Image.open(await pipeline(rect, query)))
-        actual = np.asarray(Image.open(await pipeline(features, query)))
+        expected = np.asarray(Image.open(await pipeline(rect, query)).convert("RGBA"))
+        actual = np.asarray(Image.open(await pipeline(features, query)).convert("RGBA"))
         npt.assert_array_equal(actual[1:-1], expected[1:-1], err_msg=f"{tms.id} {tile}")
         edge_diff = (actual[[0, -1]] != expected[[0, -1]]).any(axis=-1).sum()
         assert edge_diff <= 16, f"{edge_diff} edge pixels differ for {tms.id} {tile}"
@@ -935,8 +936,8 @@ async def test_features_longitude_shift_invariance(data):
     for _ in range(5):
         tile, tms = data.draw(tile_and_tms())
         query = create_query_params(tile, tms, style="polygons", colorscalerange=(0, 70))
-        expected = np.asarray(Image.open(await pipeline(original, query)))
-        actual = np.asarray(Image.open(await pipeline(shifted, query)))
+        expected = np.asarray(Image.open(await pipeline(original, query)).convert("RGBA"))
+        actual = np.asarray(Image.open(await pipeline(shifted, query)).convert("RGBA"))
         npt.assert_array_equal(actual, expected, err_msg=f"{tms.id} {tile}")
 
 
